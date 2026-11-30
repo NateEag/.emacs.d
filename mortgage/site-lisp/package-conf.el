@@ -350,6 +350,16 @@ With this alias I hope to not need to remember it."))
   :functions nateeag/eglot-capf
   :hook (eglot-managed-mode . nateeag/eglot-capf))
 
+;; Use the Debug Adapter Protocol for debuggers.
+(use-package dape
+  :ensure t
+  :init
+  ;; Per the dape-mode docs, increasing the maximum chunk size when
+  ;; reading process output, in hopes of better performance.
+  (pcase system-type
+    ('gnu/linux (setq read-process-output-max (* 1024 1024)))
+    ('darwin (setq read-process-output-max (* 1024 64)))))
+
 (use-package prog-mode
   :after smart-dash
   :bind (:map prog-mode-map

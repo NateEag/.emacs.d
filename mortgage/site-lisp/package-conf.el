@@ -436,6 +436,11 @@ With this alias I hope to not need to remember it."))
 (use-package scdoc-mode
   :ensure (:host codeberg :repo "armaan/scdoc-mode"))
 
+(use-package quick-sdcv
+  :ensure t
+  :config
+  (defalias 'ne/dictionary-lookup 'quick-sdcv-search-input))
+
 (use-package solarized-theme
   :ensure t
   :config

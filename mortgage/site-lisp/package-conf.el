@@ -61,6 +61,12 @@
 
   ;; I want vanilla emacs plus my explicitly-chosen extensions. That's it.
   (inhibit-default-init t)
+
+  ;; Do not use tabs to indent.
+  ;;
+  ;; Perhaps someday I'll work on a project that actually uses tabs,
+  ;; but the day has yet to come.
+  (set-default 'indent-tabs-mode nil)
   )
 
 ;; I'm not confident compile-angel is actually better than auto-compile.

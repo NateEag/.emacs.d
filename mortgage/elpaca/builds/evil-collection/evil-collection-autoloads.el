@@ -1058,6 +1058,13 @@ to go back to evil-collection-magit behavior." t)
 (register-definition-prefixes "modes/minibuffer/evil-collection-minibuffer" '("evil-collection-minibuffer-"))
 
 
+;;; Generated autoloads from modes/minimail/evil-collection-minimail.el
+
+(autoload 'evil-collection-minimail-setup "modes/minimail/evil-collection-minimail"
+"Set up `evil' bindings for `minimail'.")
+(register-definition-prefixes "modes/minimail/evil-collection-minimail" '("evil-collection-minimail-maps"))
+
+
 ;;; Generated autoloads from modes/monky/evil-collection-monky.el
 
 (autoload 'evil-collection-monky-setup "modes/monky/evil-collection-monky"

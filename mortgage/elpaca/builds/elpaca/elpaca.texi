@@ -429,6 +429,22 @@ Activating the package (adding the package @samp{load-path}@comma{} loading auto
 @end enumerate
 
 The @samp{elpaca-default-build-steps} variable contains the default build steps.
+The @samp{elpaca-defscript} macro is available to conveniently define custom build steps.
+For example@comma{} the following build step tangles an Org file to elisp based on a custom @samp{:literate-file} recipe keyword:
+
+@lisp
+(elpaca-defscript +elpaca-tangle-org-file (:type elisp)
+  "Tangle E's :literate-file."
+  (require 'ob-tangle)
+  (setq org-confirm-babel-evaluate nil)
+  (org-babel-tangle-file @comma{}(plist-get (elpaca<-recipe e) :literate-file)))
+@end lisp
+
+And the following recipe illustrates how to use the @samp{:build} keyword to use it:
+
+@lisp
+(example :literate-file "example.org" :build (:after elpaca-source +elpaca-tangle-org-file))
+@end lisp
 
 @item
 @anchor{files}:files
@@ -466,7 +482,7 @@ For example@comma{} without inheritance:
 returns the recipe as declared:
 
 @lisp
-(:source nil :package "doct" :id doct :inherit nil)
+(:source "User Declaration" :package "doct" :id doct :inherit nil)
 @end lisp
 
 With inheritance enabled:
@@ -765,8 +781,8 @@ This is useful if you want to guarantee the values of certain keywords despite a
 @end lisp
 
 @lisp
-(:source nil :package "burger" :id burger :type git :protocol https :inherit t
-         :depth treeless :cheese extra)
+(:source "User Declaration" :package "burger" :id burger :type git :protocol
+         https :inherit t :depth treeless :cheese extra)
 @end lisp
 
 @node Menus
@@ -887,7 +903,7 @@ For example@comma{} the following function disables recipe inheritance by defaul
 @end lisp
 
 @lisp
-(:source nil :package "burger" :id burger :inherit nil)
+(:source "User Declaration" :package "burger" :id burger :inherit nil)
 @end lisp
 
 @node Queues
@@ -1042,7 +1058,7 @@ The following commands are available in the @samp{elpaca-ui-mode}:
 @tab Search for ``#unique #marked''
 @item elpaca-ui-search-installed
 @tab g i
-@tab Search for ``#unique #installed''
+@tab Search for ``#installed''
 @item elpaca-log
 @tab g l
 @tab When INTERACTIVE is non-nil@comma{} Display ‘elpaca-log-buffer’ filtered by QUERY@.
@@ -1057,7 +1073,7 @@ The following commands are available in the @samp{elpaca-ui-mode}:
 @tab Rerun the current search for BUFFER@.
 @item elpaca-ui-search-tried
 @tab g t
-@tab Search for ``#unique #installed !#declared''
+@tab Search for ``#installed !#declared''
 @item elpaca-ui-mark-try
 @tab i
 @tab Mark package at point for ‘elpaca-try’.

@@ -117,7 +117,7 @@ If INSTALLERP is non-nil, stop after Elpaca installer."
       (delete-region (point-min) url-http-end-of-headers)
       (string-trim (buffer-substring-no-properties (point-min) (point-max))))))
 
-(defun elpaca--test-write-init (file ref installer depth repo forms)
+(defun elpaca-test--write-init (file ref installer depth repo forms)
   "Write init.el FILE with FORMS in test environment.
 If FILE is nil, use upstream INSTALLER file.
 For DEPTH, REPO, REF, FORMS see `elpaca-test' keyword args."
@@ -256,8 +256,9 @@ BATCH, TIMEOUT, and EARLY match :interactive, :timeout, :early-init keys."
 
 ;;;###autoload
 (defmacro elpaca-test (&rest body)
-  "Test Elpaca in a clean environment.
+  "Create a minimal, shareable environment to reproduce an Elpaca issue.
 BODY is a plist which allows multiple values for certain keys.
+:before runs in this Emacs; :init and :early-init run inside the spawned Emacs.
 The following keys are recognized:
   :name description of the test
 
@@ -270,12 +271,15 @@ The following keys are recognized:
   :depth number of Elpaca repository commits to clone
 
   :dir `user-emacs-directory' name.
-    Expanded in temporary filedirectory if it is a relative path or nil.
+    Expanded in a temporary file directory if it is a relative path or nil.
     Otherwise, the absolute file path is used.
 
   :init `user', (:file \"path/to/init.el\") or forms...
     Content of the init.el file.
-    `user' is shorthand for `user-emacs-diretory'/init.el.
+    `user' is shorthand for `user-emacs-directory'/init.el.
+
+  :before Forms run in this Emacs (before the test) to stage files into the test
+    dir for :init to use (e.g. `elpaca-test-package-stub').
 
   :early-init Content of the init.el file. Accepts same args as :init.
 
@@ -322,7 +326,7 @@ The following keys are recognized:
        (unless (file-exists-p default-directory) (make-directory default-directory 'parents))
        ,@(when localp '((elpaca-test--copy-local-store)))
        ,@(when early `((elpaca-test--write-early-init ,early-file ',(unless early-file early))))
-       (elpaca--test-write-init
+       (elpaca-test--write-init
         ,init-file ',ref ',installer ',depth ',repo ',(when (or localp (null init-file))
                                                         (unless (equal init '(user)) init)))
        ,@(when-let* ((before (plist-get args :before)))

@@ -3,24 +3,24 @@
 ;; Copyright (C) 2024-2026 James Cherti | https://www.jamescherti.com/contact/
 
 ;; Author: James Cherti <https://www.jamescherti.com/contact/>
-;; Version: 1.2.1
+;; Version: 1.2.6
 ;; URL: https://github.com/jamescherti/compile-angel.el
 ;; Keywords: lisp, tools, convenience
 ;; Package-Requires: ((emacs "27.1"))
 ;; SPDX-License-Identifier: GPL-3.0-or-later
 
-;; This file is free software; you can redistribute it and/or modify
+;; This program is free software: you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
-;; the Free Software Foundation; either version 2, or (at your option)
-;; any later version.
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
 
-;; This file is distributed in the hope that it will be useful,
+;; This program is distributed in the hope that it will be useful,
 ;; but WITHOUT ANY WARRANTY; without even the implied warranty of
 ;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ;; GNU General Public License for more details.
 
 ;; You should have received a copy of the GNU General Public License
-;; along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
 ;; The compile-angel package speeds up Emacs by ensuring that all Elisp
@@ -78,7 +78,11 @@
 ;; `subr-x' provides utility functions such as `string-remove-suffix'. These
 ;; functions are used at runtime within `compile-angel--update-el-file-regexp',
 ;; so `subr-x' must be loaded normally rather than through `eval-when-compile'.
-(require 'subr-x)
+(eval-when-compile
+  (require 'subr-x))
+
+(when (<= emacs-major-version 28)
+  (require 'subr-x))
 
 ;;; Variables
 
@@ -323,14 +327,6 @@ recompilation."
   :type 'boolean
   :group 'compile-angel)
 
-(defcustom compile-angel-touch-eln-files t
-  "Non-nil to allow updating the timestamp of native-compiled .eln files.
-When enabled, the package will update the modification time of an existing .eln
-file to ensure it remains newer than its .elc counterpart. This prevents
-redundant background JIT compilations."
-  :type 'boolean
-  :group 'compile-angel)
-
 (defcustom compile-angel-cache-locate-file t
   "Enable caching for `locate-file' results.
 When non-nil, `compile-angel' caches the results of `locate-file' lookups in a
@@ -428,8 +424,6 @@ don't have associated .el files and therefore don't need compilation.")
 (defvar compile-angel--init-completed nil)
 (defvar compile-angel--native-comp-available nil)
 
-(defvar compile-angel--quiet-byte-compile t)
-
 (defvar compile-angel--track-no-byte-compile-files t)
 (defvar compile-angel--no-byte-compile-files-list
   (make-hash-table :test 'equal))
@@ -474,7 +468,6 @@ compilation even if JIT or deferred compilation is active."
   :type 'boolean
   :group 'compile-angel)
 
-(defvar inhibit-interaction)
 (defvar native-comp-async-report-warnings-errors)
 
 ;;; Internal functions
@@ -499,7 +492,7 @@ This disables file handlers temporarily for faster file operations."
             nil)
 
            ;; Do not modify `file-name-handler-alist'
-           ((eq compile-angel-optimize-file-name-handlers nil)
+           ((null compile-angel-optimize-file-name-handlers)
             file-name-handler-alist)
 
            ;; Safe: Disable all handlers except the compression handler
@@ -513,10 +506,11 @@ This disables file handlers temporarily for faster file operations."
   "Insert formatted MSG with ARGS into BUFFER-NAME buffer."
   (let ((inhibit-read-only t))
     (with-current-buffer (get-buffer-create buffer-name)
+      (buffer-disable-undo)
       (setq-local buffer-read-only t)
       (save-excursion
         (goto-char (point-max))
-        (insert (apply 'format msg args) "\n")))))
+        (insert (apply #'format msg args) "\n")))))
 
 (defmacro compile-angel--debug-message (&rest args)
   "Display a debug message with the same ARGS arguments as `message'.
@@ -594,21 +588,11 @@ declaration is absent or not trusted under safe-local-variable rules."
 
           ;; Prevent Emacs from silently skipping unsafe or blacklisted values.
           ;; This ensures accurate reading of declared variables.
-          (ignored-local-variable-values nil)
-
-          ;; Prevent any unexpected prompts from halting the process.
-          (inhibit-interaction t))
-      (condition-case nil
-          (progn
-            ;; Read and apply local variables under the restricted settings above.
-            (hack-local-variables)
-            ;; Return the parsed value of `no-byte-compile', or nil if not present.
-            (alist-get 'no-byte-compile file-local-variables-alist))
-        (inhibited-interaction
-         (compile-angel--verbose-message
-           "SKIP reading local variables (interaction required): %s"
-           (abbreviate-file-name file-path))
-         nil)))))
+          (ignored-local-variable-values nil))
+      ;; Read and apply local variables under the restricted settings above.
+      (hack-local-variables)
+      ;; Return the parsed value of `no-byte-compile', or nil if not present.
+      (alist-get 'no-byte-compile file-local-variables-alist))))
 
 (defun compile-angel--el-file-excluded-p (el-file)
   "Check if EL-FILE matches `compile-angel-excluded-path-regexps'.
@@ -628,32 +612,65 @@ Return non-nil if the file should be ignored, nil otherwise."
     t))
 
 (defun compile-angel--elisp-native-compiled-p (el-file &optional eln-file)
-  "Return non-nil if EL-FILE is native-compiled and up to date.
-ELN-FILE is the *.eln file.
-Return nil if it is not native-compiled or if its .eln file is out of date."
-  (when-let* ((eln-file (or eln-file
-                            (and (fboundp 'comp-el-to-eln-filename)
-                                 (comp-el-to-eln-filename el-file)))))
-    (when (file-newer-than-file-p eln-file el-file)
-      t)))
+  "Return non-nil if EL-FILE has an up-to-date native compilation.
+EL-FILE is the path to the Emacs Lisp source file.
+ELN-FILE is the optional computed .eln file path to check first.
+Check optional ELN-FILE first, then search `native-comp-eln-load-path'
+and its `preloaded' subdirectories."
+  (let ((up-to-date-p (lambda (candidate)
+                        (and candidate
+                             (file-regular-p candidate)
+                             (file-newer-than-file-p candidate el-file)))))
+    (or (funcall up-to-date-p eln-file)
+        (and (fboundp 'comp-eln-load-path-eff)
+             (when-let* ((eln-basename
+                          (if eln-file
+                              (file-name-nondirectory eln-file)
+                            (and (fboundp 'comp-el-to-eln-rel-filename)
+                                 (condition-case nil
+                                     (comp-el-to-eln-rel-filename el-file)
+                                   (error nil))))))
+               (seq-some
+                (lambda (preload-dir)
+                  (or
+                   ;; It checks whether any effective native compilation
+                   ;; directory contains either:
+                   ;;
+                   ;; dir/eln-basename: a regular .eln file newer than el-file.
+                   (funcall
+                    up-to-date-p (expand-file-name eln-basename preload-dir))
+                   ;; dir/preloaded/eln-basename: a matching regular .eln
+                   ;; file, regardless of its timestamp.
+                   ;;
+                   ;; This checks whether the matching .eln file exists as a
+                   ;; regular file inside dir/preloaded/.
+                   (file-regular-p
+                    (expand-file-name
+                     eln-basename
+                     (expand-file-name "preloaded" preload-dir)))))
+                (comp-eln-load-path-eff))))
+        (and (not eln-file)
+             (fboundp 'comp-el-to-eln-filename)
+             (funcall up-to-date-p
+                      (comp-el-to-eln-filename el-file))))))
 
 (defun compile-angel--native-compile-maybe (el-file)
-  "Native-compile EL-FILE."
+  "Native-compile EL-FILE.
+EL-FILE is the path to the Emacs Lisp source file to compile."
   (if (not compile-angel--native-comp-available)
       (compile-angel--debug-message
         "Native-compilation ignored (native-comp unavailable): %s" el-file)
     (compile-angel--with-fast-file-ops
-      (let* ((eln-file
-              (and (fboundp 'comp-el-to-eln-filename)
-                   (comp-el-to-eln-filename el-file))))
+      (let* ((eln-file (and (fboundp 'comp-el-to-eln-filename)
+                            (comp-el-to-eln-filename el-file))))
         (cond
          ((compile-angel--elisp-native-compiled-p el-file eln-file)
           (compile-angel--debug-message
             "Native-compilation ignored (up-to-date): %s" el-file))
 
          (t
-          (let ((inhibit-message (not (or (not compile-angel-verbose)
-                                          (not compile-angel-debug))))
+          (let ((inhibit-message (not (or compile-angel-verbose
+                                          compile-angel-debug)))
                 ;; Let-bind `native-comp-async-report-warnings-errors' to
                 ;; 'silent inside your compilation function to force the
                 ;; compiler to log errors silently in the background without
@@ -721,19 +738,14 @@ Return the byte compile result."
            (after-change-major-mode-hook
             (and (fboundp 'global-font-lock-mode-enable-in-buffer)
                  (list 'global-font-lock-mode-enable-in-buffer)))
-           (inhibit-message (not (or (not compile-angel-verbose)
-                                     (not compile-angel-debug))))
+           (inhibit-message (not (or compile-angel-verbose
+                                     compile-angel-debug)))
            (prog-mode-hook nil)
            (emacs-lisp-mode-hook nil)
            (byte-compile-result
             (condition-case err
                 (progn
                   (byte-compile-file el-file))
-              (inhibited-interaction
-               (compile-angel--verbose-message
-                 "Byte-compilation ignored (interaction required): %s"
-                 (abbreviate-file-name el-file))
-               nil)
               (permission-denied
                (progn
                  (compile-angel--debug-message
@@ -776,8 +788,8 @@ FEATURE is a symbol representing the feature being loaded."
                             predicate-decision el-file feature)
                           predicate-decision)
                       t)))
-      (when (and (not (eq decision t))  ; t = :continue
-                 (not (eq decision nil))  ; nil = :ignore
+      (when (and (not (eq decision t)) ; t = :continue
+                 decision ; nil = :ignore
                  (not (eq decision :native-comp))
                  (not (eq decision :byte-comp))
 
@@ -792,11 +804,10 @@ FEATURE is a symbol representing the feature being loaded."
 
                  ;; Do not compile the file
                  (not (eq decision :ignore)))
-        (message (format
-                  (concat "[compile-angel] WARNING: The predicate function "
-                          "`compile-angel-predicate-function' returned an "
-                          "invalid value: %s")
-                  decision))
+        (message (concat "[compile-angel] WARNING: The predicate function "
+                         "`compile-angel-predicate-function' returned an "
+                         "invalid value: %s")
+                 decision)
         (setq decision t))
       (cond
        ((or (eq decision :force-compile)
@@ -972,17 +983,36 @@ When DO-NATIVE is non-nil, native compile."
 
          ;; .elc not writable
          (t
-          ;; Do not byte-compile
-          (setq decision-native-compile (and compile-angel-enable-native-compile
-                                             do-native))
-          (compile-angel--debug-message
-            "Byte-compilation ignored (not writable)%s: %s"
-            (if decision-native-compile
-                ". Native-compilation only"
-              "")
-            elc-file)))
+          ;; Loading an .el file with no-byte-compile: t from a read-only
+          ;; directory (such as /usr/share/emacs, a system package directory, or
+          ;; a Nix store path) when compile-angel-enable-byte-compile and
+          ;; compile-angel-enable-native-compile are non-nil.
+          (if (and compile-angel-enable-native-compile
+                   do-native
+                   (compile-angel--no-byte-compile-p el-file))
+              (progn
+                ;; Files explicitly marked no-byte-compile: t should not be
+                ;; queued for asynchronous native compilation.
+                (setq decision-native-compile nil
+                      no-byte-compile-defined t)
+                (puthash el-file-truename t
+                         compile-angel--no-byte-compile-files-list)
+                (compile-angel--debug-message
+                  "Byte/Native-compilation ignored (not writable, no-byte-compile): %s"
+                  elc-file))
+            (setq decision-native-compile
+                  (and compile-angel-enable-native-compile do-native))
+            (compile-angel--debug-message
+              "Byte-compilation ignored (not writable)%s: %s"
+              (if decision-native-compile
+                  ". Native-compilation only"
+                "")
+              elc-file))))
 
-        (when (and compile-angel-defer-native-compile-to-jit
+        ;; Defer only approved native compilation so the completion hook cannot
+        ;; override byte-only requests or retry failed byte compilation.
+        (when (and decision-native-compile
+                   compile-angel-defer-native-compile-to-jit
                    (not compile-angel--native-compile-when-jit-enabled)
                    ;; Jit is enabled
                    (or (bound-and-true-p native-comp-jit-compilation)
@@ -993,10 +1023,12 @@ When DO-NATIVE is non-nil, native compile."
           ;; Properly record and report explicit skip definitions
           (if no-byte-compile-defined
               (compile-angel--debug-message
-                "Native-compilation ignored (File explicitly requests no-byte-compile): %s" el-file)
+                "Native-compilation ignored (File explicitly requests no-byte-compile): %s"
+                el-file)
             (puthash el-file t compile-angel--list-jit-native-compiled-files)
             (compile-angel--debug-message
-              "Native-compilation ignored (JIT compilation will do it): %s" el-file)))
+              "Native-compilation ignored (JIT compilation will do it): %s"
+              el-file)))
 
         (when (and compile-angel-enable-native-compile
                    decision-native-compile)
@@ -1045,7 +1077,10 @@ detected, it raises an error and returns nil."
             ;; Ensure that compile-angel performs the native compilation itself,
             ;; rather than waiting for Emacs to do it.
             (compile-angel--native-compile-when-jit-enabled t)
-            (compile-angel-on-load-mode-compile-once nil))
+            (compile-angel-on-load-mode-compile-once nil)
+            ;; Saving may remove no-byte-compile. Bypass the cached skip
+            ;; decision.
+            (compile-angel--track-no-byte-compile-files nil))
         (when (or (not compile-angel-on-save-check-parens)
                   (compile-angel--check-parens))
           (compile-angel--entry-point el-file))))))
@@ -1203,9 +1238,9 @@ The arguments EL-FILE, FEATURE, NOSUFFIX, NOERROR are the same arguments as the
               "SKIP file - LEGACY (To prevent recursive compilation): %s | %s"
               el-file feature))
 
-           ;; Optimization: Check if we have already processed this file (compiled
-           ;; OR skipped) We treat `compile-angel--list-processed-files' as a
-           ;; "processed" cache.
+           ;; Optimization: Check if we have already processed this file
+           ;; (compiled OR skipped) We treat
+           ;; `compile-angel--list-processed-files' as a "processed" cache.
            ((and compile-angel-on-load-mode-compile-once
                  (or (gethash el-file-truename compile-angel--list-processed-files)
                      (when feature-symbol
@@ -1218,10 +1253,10 @@ The arguments EL-FILE, FEATURE, NOSUFFIX, NOERROR are the same arguments as the
                  (gethash el-file-truename
                           compile-angel--no-byte-compile-files-list))
             ;; Optimization: Negative Caching
-            ;; We're recording the "Skip" decision in future requests for the same
-            ;; file will trigger the fast-path check at the top of your cond
-            ;; block. This prevents compile-angel from re-running the expensive
-            ;; checks
+            ;; We're recording the "Skip" decision in future requests for the
+            ;; same file will trigger the fast-path check at the top of your
+            ;; cond block. This prevents compile-angel from re-running the
+            ;; expensive checks
             (when compile-angel-on-load-mode-compile-once
               (puthash el-file-truename t compile-angel--list-processed-files)
               (when feature-symbol
@@ -1269,10 +1304,13 @@ The arguments EL-FILE, FEATURE, NOSUFFIX, NOERROR are the same arguments as the
                                                       do-native)
                         (setq compilation-completed t))
                     ;; Add to the processed cache
-                    (when compilation-completed
-                      (puthash el-file-truename t compile-angel--list-processed-files)
+                    (when (and compilation-completed
+                               compile-angel-on-load-mode-compile-once)
+                      (puthash el-file-truename t
+                               compile-angel--list-processed-files)
                       (when feature-symbol
-                        (puthash feature-symbol t compile-angel--list-processed-features))))))))))))))
+                        (puthash feature-symbol t
+                                 compile-angel--list-processed-features))))))))))))))
 
 (defun compile-angel--advice-before-require (feature
                                              &optional filename noerror)
@@ -1417,20 +1455,38 @@ OPERATION is the operation.
 SYMBOL is the symbol.
 NEW-VALUE is the value of the variable."
   (let ((inhibit-quit t))
-    ;; Safely ignore defvaralias operations to prevent type errors
-    (unless (eq operation 'defvaralias)
+    ;; Safely ignore defvaralias and makunbound operations to prevent type
+    ;; errors
+    (when (memq operation '(set let unlet nil))
       (when (eq symbol 'load-file-rep-suffixes)
         (compile-angel--debug-message
           "WATCHER: Update compile-angel--el-file-regexp: %s" new-value)
         (setq compile-angel--el-file-extensions
               (mapcar (lambda (ext) (concat ".el" ext)) new-value))
+        ;; `compile-angel--el-file-regexp' is the internal regular expression
+        ;; used to recognize Emacs Lisp source filenames, including compressed
+        ;; variants. It is built from `load-file-rep-suffixes'. For example,
+        ;; ("" ".gz") produces a regexp matching filenames ending in .el or
+        ;; .el.gz. It also contributes to exclusion patterns and is updated by a
+        ;; variable watcher whenever load-file-rep-suffixes changes.
         (setq compile-angel--el-file-regexp
-              (format "\\.el%s\\'" (regexp-opt new-value))))
+              (format "\\.el%s\\'" (regexp-opt new-value)))
+        ;; Source suffix changes invalidate cached file lookup results.
+        ;;
+        ;; `compile-angel--locate-file-cache' is a hash table that caches file
+        ;; lookups performed by `compile-angel--locate-feature-file'.
+        (clrhash compile-angel--locate-file-cache)
+
+        ;; Rebuild exclusions with the new source regexp so compressed variants
+        ;; remain excluded when representation suffixes change.
+        (compile-angel--update-el-file-regexp
+         'compile-angel-excluded-path-suffixes
+         compile-angel-excluded-path-suffixes nil nil))
 
       (when (eq symbol 'compile-angel-excluded-path-suffixes)
         (compile-angel--debug-message
           "WATCHER: Update compile-angel-excluded-path-suffixes: %s"
-          compile-angel-excluded-path-suffixes)
+          new-value)
         (let ((path-suffixes-regexp nil))
           ;; Process `compile-angel-excluded-path-suffixes' to generate regular
           ;; expressions.
@@ -1450,7 +1506,8 @@ NEW-VALUE is the value of the variable."
                                          compile-angel--el-file-regexp)))
                 (push (concat (regexp-quote suffix-without-el)
                               el-file-regexp
-                              (unless (and el-file-regexp (string-prefix-p "\\'" el-file-regexp))
+                              (unless (and el-file-regexp
+                                           (string-prefix-p "\\'" el-file-regexp))
                                 "\\'" ))
                       path-suffixes-regexp))))
 
@@ -1461,8 +1518,8 @@ NEW-VALUE is the value of the variable."
 (defun compile-angel--update-file-name-handler-alist (&rest _)
   "Update the `file-name-handler-alist' variable."
   (setq compile-angel--file-name-handler-alist
-        (list (rassq 'jka-compr-handler
-                     file-name-handler-alist))))
+        (when-let* ((compr (rassq 'jka-compr-handler file-name-handler-alist)))
+          (list compr))))
 
 (defun compile-angel--advice-comp--run-async-workers (orig-fn &rest args)
   "Wrap ORIG-FN to suppress errors.
@@ -1485,7 +1542,7 @@ signaled by ORIG-FN is caught and displayed as a message."
 
     (when (featurep 'native-compile)
       ;; Funcall to silence package-lint warning
-      (funcall 'require 'comp nil t)
+      (funcall #'require 'comp nil t)
 
       (setq compile-angel--native-comp-available
             (and (fboundp 'native-comp-available-p)
@@ -1510,12 +1567,7 @@ signaled by ORIG-FN is caught and displayed as a message."
     ;; Minimal `file-name-handler-alist'
     (compile-angel--update-file-name-handler-alist)
 
-    (setq compile-angel--init-completed t)
-
-    (when (and compile-angel-run-ignore-async-compilation-errors
-               (fboundp 'comp--run-async-workers))
-      (advice-add 'comp--run-async-workers :around
-                  #'compile-angel--advice-comp--run-async-workers))))
+    (setq compile-angel--init-completed t)))
 
 (defun compile-angel--is-el-file (file)
   "Return non-nil if FILE is an el-file."
@@ -1538,10 +1590,10 @@ be JIT compiled."
       (let ((inhibit-quit t))
         (unwind-protect
             (maphash (lambda (eln-file el-file)
-                       ;; `file-regular-p' guarantees that the target is an actual
-                       ;; file (or a symlink pointing to a regular file). This
-                       ;; prevents native-elisp-load from failing on invalid file
-                       ;; system objects.
+                       ;; `file-regular-p' guarantees that the target is an
+                       ;; actual file (or a symlink pointing to a regular file).
+                       ;; This prevents native-elisp-load from failing on
+                       ;; invalid file system objects.
                        (when (and (file-regular-p eln-file)
                                   (file-newer-than-file-p eln-file el-file))
                          (compile-angel--debug-message
@@ -1574,9 +1626,6 @@ be JIT compiled."
                      compile-angel--list-jit-native-compiled-files)
           (clrhash compile-angel--list-jit-native-compiled-files))))))
 
-(defvar compile-angel--report-native-compiled-features
-  (make-hash-table :test 'equal))
-
 (defun compile-angel--report-needs-native-compile-p (el-file)
   "Return non-nil if EL-FILE needs to be natively compiled."
   (when-let* ((el-file-truename (compile-angel--file-truename el-file)))
@@ -1601,10 +1650,7 @@ be JIT compiled."
     (dolist (feature features)
       (when feature
         (let* ((feature-symbol (compile-angel--normalize-feature feature)))
-          (when (and feature-symbol
-                     (not (gethash
-                           feature-symbol
-                           compile-angel--report-native-compiled-features)))
+          (when feature-symbol
             (when-let* ((feature-el-file (compile-angel--guess-el-file
                                           nil feature-symbol)))
               (compile-angel--debug-message
@@ -1618,13 +1664,26 @@ be JIT compiled."
      (lambda (el-file _value)
        (if (compile-angel--report-needs-native-compile-p el-file)
            (push el-file result)
-         (puthash el-file t compile-angel--report-native-compiled-features)
          (compile-angel--debug-message
            "compile-angel--get-list-non-native-compiled: UP TO DATE: %s (%s)"
            el-file (type-of el-file))))
      list-el-files)
 
     result))
+
+(defun compile-angel--teardown-maybe ()
+  "Remove variable watchers if no `compile-angel' mode remains active."
+  (unless (or (bound-and-true-p compile-angel-on-load-mode)
+              (bound-and-true-p compile-angel-on-save-mode)
+              (seq-some
+               (lambda (buf)
+                 (buffer-local-value 'compile-angel-on-save-local-mode buf))
+               (buffer-list)))
+    (setq compile-angel--init-completed nil)
+    (remove-variable-watcher 'load-file-rep-suffixes
+                             #'compile-angel--update-el-file-regexp)
+    (remove-variable-watcher 'compile-angel-excluded-path-suffixes
+                             #'compile-angel--update-el-file-regexp)))
 
 ;;; Functions
 
@@ -1637,6 +1696,12 @@ not become stale."
   (interactive)
   (clrhash compile-angel--truename-cache)
   (clrhash compile-angel--locate-file-cache)
+  ;; Forget cached exclusions so removed declarations can be reconsidered.
+  (clrhash compile-angel--no-byte-compile-files-list)
+  ;; Processed entries are checked before exclusions and would otherwise block
+  ;; retries.
+  (clrhash compile-angel--list-processed-files)
+  (clrhash compile-angel--list-processed-features)
   (setq compile-angel--locate-file-load-path nil
         compile-angel--locate-file-load-path-len 0)
   (message "[compile-angel] Caches cleared."))
@@ -1670,6 +1735,9 @@ DIRECTORY is the directory path to exclude from compilation."
 (defun compile-angel-report ()
   "Create a buffer listing all Elisp files that are not native compiled."
   (interactive)
+  ;; Reports can run before any mode initializes source suffixes and native
+  ;; helpers.
+  (compile-angel--init)
   (with-current-buffer (get-buffer-create "*compile-angel:report*")
     (let ((inhibit-read-only t))
       (read-only-mode 1)
@@ -1705,6 +1773,11 @@ DIRECTORY is the directory path to exclude from compilation."
       (progn
         ;; Init
         (compile-angel--init)
+
+        (when (and compile-angel-run-ignore-async-compilation-errors
+                   (fboundp 'comp--run-async-workers))
+          (advice-add 'comp--run-async-workers :around
+                      #'compile-angel--advice-comp--run-async-workers))
 
         ;; Self optimization
         ;; (compile-angel--entry-point nil 'bytecomp)
@@ -1745,8 +1818,11 @@ DIRECTORY is the directory path to exclude from compilation."
           (add-hook 'native-comp-async-all-done-hook
                     #'compile-angel--native-comp-async-all-done
                     -30)))
-    ;; Mode Disabled Teardown
-    (setq compile-angel--init-completed nil)
+    (when (fboundp 'comp--run-async-workers)
+      (advice-remove 'comp--run-async-workers
+                     #'compile-angel--advice-comp--run-async-workers))
+
+    (compile-angel--teardown-maybe)
 
     ;; Hooks
     (remove-hook 'after-load-functions
@@ -1755,13 +1831,7 @@ DIRECTORY is the directory path to exclude from compilation."
                  #'compile-angel--native-comp-async-all-done)
     ;; Advices
     (advice-remove 'require #'compile-angel--advice-before-require)
-    (advice-remove 'load #'compile-angel--advice-before-load)
-
-    ;; Variable Watchers
-    (remove-variable-watcher 'load-file-rep-suffixes
-                             #'compile-angel--update-el-file-regexp)
-    (remove-variable-watcher 'compile-angel-excluded-path-suffixes
-                             #'compile-angel--update-el-file-regexp)))
+    (advice-remove 'load #'compile-angel--advice-before-load)))
 
 ;;;###autoload
 (define-minor-mode compile-angel-on-save-mode
@@ -1773,6 +1843,7 @@ DIRECTORY is the directory path to exclude from compilation."
       (progn
         (compile-angel--init)
         (add-hook 'after-save-hook #'compile-angel--compile-on-save 99))
+    (compile-angel--teardown-maybe)
     (remove-hook 'after-save-hook #'compile-angel--compile-on-save)))
 
 ;;;###autoload
@@ -1785,6 +1856,7 @@ DIRECTORY is the directory path to exclude from compilation."
       (progn
         (compile-angel--init)
         (add-hook 'after-save-hook #'compile-angel--compile-on-save 99 t))
+    (compile-angel--teardown-maybe)
     (remove-hook 'after-save-hook #'compile-angel--compile-on-save t)))
 
 ;;; Provide 'compile-angel

@@ -375,7 +375,21 @@ The following recipe keywords apply to all the default package types.
           loading autoloads).
 
      The ‘elpaca-default-build-steps’ variable contains the default
-     build steps.
+     build steps.  The ‘elpaca-defscript’ macro is available to
+     conveniently define custom build steps.  For example, the following
+     build step tangles an Org file to elisp based on a custom
+     ‘:literate-file’ recipe keyword:
+
+          (elpaca-defscript +elpaca-tangle-org-file (:type elisp)
+            "Tangle E's :literate-file."
+            (require 'ob-tangle)
+            (setq org-confirm-babel-evaluate nil)
+            (org-babel-tangle-file ,(plist-get (elpaca<-recipe e) :literate-file)))
+
+     And the following recipe illustrates how to use the ‘:build’
+     keyword to use it:
+
+          (example :literate-file "example.org" :build (:after elpaca-source +elpaca-tangle-org-file))
 
   3. :files
 
@@ -403,7 +417,7 @@ The following recipe keywords apply to all the default package types.
 
      returns the recipe as declared:
 
-          (:source nil :package "doct" :id doct :inherit nil)
+          (:source "User Declaration" :package "doct" :id doct :inherit nil)
 
      With inheritance enabled:
 
@@ -636,8 +650,8 @@ keywords despite allowing recipe inheritance.
                                         (list :cheese 'extra)))))
        (elpaca-recipe 'burger))
 
-     (:source nil :package "burger" :id burger :type git :protocol https :inherit t
-              :depth treeless :cheese extra)
+     (:source "User Declaration" :package "burger" :id burger :type git :protocol
+              https :inherit t :depth treeless :cheese extra)
 
 
 File: elpaca.info,  Node: Menus,  Next: Orders,  Prev: Recipes,  Up: Basic concepts
@@ -757,7 +771,7 @@ the following function disables recipe inheritance by default:
      (let ((elpaca-order-functions '((lambda (_) "Disable inheritance." '(:inherit nil)))))
        (elpaca-recipe 'burger))
 
-     (:source nil :package "burger" :id burger :inherit nil)
+     (:source "User Declaration" :package "burger" :id burger :inherit nil)
 
 
 File: elpaca.info,  Node: Queues,  Next: Installing Packages,  Prev: Orders,  Up: Basic concepts
@@ -893,12 +907,12 @@ elpaca-ui-browse-package     b         Browse current package’s URL via ‘bro
 elpaca-ui-mark-delete        d         Mark package at point for ‘elpaca-delete’.
 elpaca-ui-mark-fetch         f         Mark package at point for ‘elpaca-fetch’.
 elpaca-ui-search-marked      g a       Search for "#unique #marked"
-elpaca-ui-search-installed   g i       Search for "#unique #installed"
+elpaca-ui-search-installed   g i       Search for "#installed"
 elpaca-log                   g l       When INTERACTIVE is non-nil, Display ‘elpaca-log-buffer’ filtered by QUERY.
 elpaca-manager               g m       Display Elpaca’s package management UI.
 elpaca-ui-search-orphaned    g o       Search for "#unique #orphan"
 elpaca-ui-search-refresh     g r       Rerun the current search for BUFFER.
-elpaca-ui-search-tried       g t       Search for "#unique #installed !#declared"
+elpaca-ui-search-tried       g t       Search for "#installed !#declared"
 elpaca-ui-mark-try           i         Mark package at point for ‘elpaca-try’.
 elpaca-ui-mark-merge         m         Mark package at point for ‘elpaca-merge’.
 elpaca-ui-mark-pull          p         Mark package at point for ‘elpaca-pull’.
@@ -1007,42 +1021,42 @@ Node: Package types11822
 Node: General recipe keywords12445
 Ref: autoloads12710
 Ref: build13107
-Ref: files15074
-Ref: inherit15738
-Ref: recipe-inheritance-nil15905
-Ref: recipe-inheritance-t16086
-Ref: recipe-inheritance-menu16947
-Ref: main17522
-Ref: pin17797
-Ref: vars17899
-Ref: version18410
-Ref: wait18643
-Node: Repository recipe keywords18776
-Ref: branch19059
-Ref: depth19213
-Ref: host | fetcher19568
-Ref: protocol19822
-Ref: ref20079
-Ref: remotes20255
-Ref: repo21520
-Ref: tag22218
-Ref: Repository recipe keywords-Footnote-122383
-Ref: Repository recipe keywords-Footnote-222461
-Node: Recipe inheritance precedence22542
-Node: elpaca-recipe-functions23357
-Ref: recipe-functions-example23977
-Node: Menus24290
-Node: elpaca-menu-functions25720
-Node: Updating menus26386
-Node: Orders26702
-Node: elpaca-order-functions27134
-Node: Queues27921
-Node: Installing Packages28902
-Node: Lock Files30081
-Node: use-package Integration30733
-Node: UI32139
-Node: Searching35078
-Node: Search tags36646
+Ref: files15776
+Ref: inherit16440
+Ref: recipe-inheritance-nil16607
+Ref: recipe-inheritance-t16803
+Ref: recipe-inheritance-menu17664
+Ref: main18239
+Ref: pin18514
+Ref: vars18616
+Ref: version19127
+Ref: wait19360
+Node: Repository recipe keywords19493
+Ref: branch19776
+Ref: depth19930
+Ref: host | fetcher20285
+Ref: protocol20539
+Ref: ref20796
+Ref: remotes20972
+Ref: repo22237
+Ref: tag22935
+Ref: Repository recipe keywords-Footnote-123100
+Ref: Repository recipe keywords-Footnote-223178
+Node: Recipe inheritance precedence23259
+Node: elpaca-recipe-functions24074
+Ref: recipe-functions-example24694
+Node: Menus25022
+Node: elpaca-menu-functions26452
+Node: Updating menus27118
+Node: Orders27434
+Node: elpaca-order-functions27866
+Node: Queues28668
+Node: Installing Packages29649
+Node: Lock Files30828
+Node: use-package Integration31480
+Node: UI32886
+Node: Searching35809
+Node: Search tags37377
 
 End Tag Table
 

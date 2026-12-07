@@ -9,8 +9,8 @@
 
 ;;; Generated autoloads from inheritenv.el
 
-(autoload 'inheritenv-apply "inheritenv" "\
-Apply FUNC such that the environment it sees will match the current value.
+(autoload 'inheritenv-apply "inheritenv"
+"Apply FUNC such that the environment it sees will match the current value.
 This is useful if FUNC creates a temp buffer, because that will
 not inherit any buffer-local values of variables `exec-path' and
 `process-environment'.

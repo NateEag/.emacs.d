@@ -8,10 +8,10 @@
 ;; Homepage: https://github.com/magit/magit
 ;; Keywords: tools
 
-;; Package-Version: 4.7.1
+;; Package-Version: 4.7.2
 ;; Package-Requires: (
 ;;     (emacs   "28.1")
-;;     (compat  "31.0")
+;;     (compat  "31.1")
 ;;     (cond-let "1.1")
 ;;     (llama    "1.0")
 ;;     (seq      "2.24"))
@@ -1853,7 +1853,7 @@ evaluated its BODY.  Admittedly that's a bit of a hack."
 
 (defun magit-section-update-paint (section focused-sections)
   (cl-flet ((paint (highlight)
-              (let ((inhibit-read-only t))
+              (with-silent-modifications
                 (save-excursion
                   (goto-char (oref section start))
                   (magit-section-paint section highlight))))
@@ -1914,7 +1914,7 @@ Emacs has enabled redisplay shortcuts
 in this buffer because there are lines whose length go beyond
 `long-line-threshold' (%s characters).
 
-Additionall several potentially costly Magit features (such as
+Additionally several potentially costly Magit features (such as
 section highlighting) have been disabled.  These features remain
 disabled, even once there no longer are any long lines in this
 buffer.  To enable them again, kill and recreate the buffer.
@@ -1932,7 +1932,7 @@ to nil." (bound-and-true-p long-line-threshold)) :warning)))))
         (point (magit-point)))
     (list (- (line-number-at-pos point)
              (line-number-at-pos start))
-          (- point (line-beginning-position)))))
+          (- point (pos-bol)))))
 
 (cl-defgeneric magit-section-goto-successor ())
 

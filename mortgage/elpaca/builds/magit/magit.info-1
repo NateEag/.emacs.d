@@ -32,7 +32,7 @@ to perform almost all of their daily version control tasks directly from
 within Emacs.  While many fine Git clients exist, only Magit and Git
 itself deserve to be called porcelains.
 
-This manual is for Magit version 4.7.1.
+This manual is for Magit version 4.7.2.
 
      Copyright (C) 2015-2026 Jonas Bernoulli
      <emacs.magit@jonas.bernoulli.dev>
@@ -2200,7 +2200,15 @@ machine.
 ‘magit-run-hooks-from-githooks’
      This option controls whether Git hooks may run Lisp hooks.
 
-     Magit only defines one such hook mapping, but users can add more.
+     By default the Lisp hook ‘magit-common-git-post-commit-functions’
+     is run by the Git hooks ‘post-commit’, ‘post-merge’ and
+     ‘post-rewrite’.  Use ‘magit-user-githook-file’ to define additional
+     hooks.
+
+     Git hooks can only run Lisp hooks, if Magit invokes Git
+     asynchronously and on the local machine,
+     ‘with-editor-emacsclient-executable’ is set, and at least Git
+     v2.54.0 is used.
 
 ‘magit-user-githook-file’
      This option controls the location of a user-editable file
@@ -2362,9 +2370,13 @@ that it should be bound globally.  We recommend using ‘C-x g’:
      repositories.
 
      Each element has the form ‘(DIRECTORY . DEPTH)’.  DIRECTORY has to
-     be a directory or a directory file-name, a string.  DEPTH, an
-     integer, specifies the maximum depth to look for Git repositories.
-     If it is 0, then only add DIRECTORY itself.
+     be a directory or a directory file-name, a string.  specifies the
+     maximum depth to look for Git repositories.  If it is 0, then only
+     add DIRECTORY itself.  DEPTH, is an integer, its absolute value
+     specifies the maximum depth to look for Git repositories.  If it is
+     0, only add DIRECTORY itself.  If it is positive, do not list
+     nested repositories.  If it is negative, descend into repositories
+     as for any other directory.
 
      This option controls which repositories are being listed by
      ‘magit-list-repositories’.  It also affects ‘magit-status’ (which
@@ -2739,8 +2751,11 @@ File: magit.info,  Node: Repository List,  Next: Logging,  Prev: Status Buffer, 
  -- Command: magit-list-repositories
      This command displays a list of repositories in a separate buffer.
 
-     The option ‘magit-repository-directories’ controls which
-     repositories are displayed.
+     Use option ‘magit-repository-directories’ to control which
+     repositories are displayed.  Use ".dir-locals.el" to specify a
+     different set of repositories to be listed, when invoked from below
+     a certain directory.  With a prefix argument, always display the
+     global list.
 
  -- User Option: magit-repolist-columns
      This option controls what columns are displayed by the command

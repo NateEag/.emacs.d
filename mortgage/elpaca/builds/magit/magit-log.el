@@ -883,7 +883,7 @@ https://github.com/mhagger/git-when-merged."
         (setq exit (magit-process-git t "when-merged" "-c"
                                       (magit-abbrev-arg)
                                       commit branch)))
-      (setq m (buffer-substring-no-properties (point) (line-end-position))))
+      (setq m (magit--eol-substring)))
     (if (zerop exit)
         (magit-log-setup-buffer (list (format "%s^1..%s" m m))
                                 args files nil commit)
@@ -1532,7 +1532,7 @@ Do not add this to a hook variable."
           (insert ?\s trailers)))
       (insert ?\n)
       (when (memq style '(log reflog stash))
-        (goto-char (line-beginning-position))
+        (goto-char (pos-bol))
         (when (and refsub
                    (string-match "\\`\\([^ ]\\) \\+\\(..\\)\\(..\\)" date))
           (setq date (+ (string-to-number (match-str 1 date))

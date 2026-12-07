@@ -8,7 +8,7 @@
 ;; URL: https://git.armaanb.net/scdoc-mode
 
 ;;; Commentary:
-;; auto-fill-mode is reccomended.  Make sure to add the following to
+;; auto-fill-mode is recommended.  Make sure to add the following to
 ;; your init file:
 ;;
 ;; (autoload 'scdoc-mode "scdoc-mode" "Major mode for editing scdoc files" t)

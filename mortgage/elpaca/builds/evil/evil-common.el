@@ -1263,7 +1263,10 @@ Signal an error at buffer boundaries unless NOERROR is non-nil."
                              (car-safe temporary-goal-column)
                              temporary-goal-column))
                 (col (if (numberp raw-col) (max 0 raw-col) 0)))
-           (line-move-finish col opoint (< count 0)))
+           (if (let ((inhibit-field-text-motion t))
+                 (<= (line-beginning-position) opoint (line-end-position)))
+               (goto-char opoint)
+             (line-move-finish col opoint (< count 0))))
          (or noerror (/= (point) opoint) (signal (car err) (cdr err))))))))
 
 (defun evil-forward-syntax (syntax &optional count)
@@ -2523,7 +2526,7 @@ Supplied as the `undo' element of a yank handler."
 ;; interfere with `buffer-undo-list'.
 (defun evil-paste-pop (count)
   "Replace the just-yanked stretch of killed text with a different stretch.
-This command is allowed only immediatly after a `yank',
+This command is allowed only immediately after a `yank',
 `evil-paste-before', `evil-paste-after' or `evil-paste-pop'.
 This command uses the same paste command as before, i.e., when
 used after `evil-paste-after' the new text is also yanked using

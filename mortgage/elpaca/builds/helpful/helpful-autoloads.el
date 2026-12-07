@@ -9,44 +9,44 @@
 
 ;;; Generated autoloads from helpful.el
 
-(autoload 'helpful-function "helpful" "\
-Show help for function named SYMBOL.
+(autoload 'helpful-function "helpful"
+"Show help for function named SYMBOL.
 
 See also `helpful-macro', `helpful-command' and `helpful-callable'.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-command "helpful" "\
-Show help for interactive function named SYMBOL.
+(autoload 'helpful-command "helpful"
+"Show help for interactive function named SYMBOL.
 
 See also `helpful-function'.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-key "helpful" "\
-Show help for interactive command bound to KEY-SEQUENCE.
+(autoload 'helpful-key "helpful"
+"Show help for interactive command bound to KEY-SEQUENCE.
 
 (fn KEY-SEQUENCE)" t)
-(autoload 'helpful-macro "helpful" "\
-Show help for macro named SYMBOL.
+(autoload 'helpful-macro "helpful"
+"Show help for macro named SYMBOL.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-callable "helpful" "\
-Show help for function, macro or special form named SYMBOL.
+(autoload 'helpful-callable "helpful"
+"Show help for function, macro or special form named SYMBOL.
 
 See also `helpful-macro', `helpful-function' and `helpful-command'.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-symbol "helpful" "\
-Show help for SYMBOL, a variable, function, macro, or face.
+(autoload 'helpful-symbol "helpful"
+"Show help for SYMBOL, a variable, function, macro, or face.
 
 See also `helpful-callable' and `helpful-variable'.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-variable "helpful" "\
-Show help for variable named SYMBOL.
+(autoload 'helpful-variable "helpful"
+"Show help for variable named SYMBOL.
 
 (fn SYMBOL)" t)
-(autoload 'helpful-at-point "helpful" "\
-Show help for the symbol at point." t)
+(autoload 'helpful-at-point "helpful"
+"Show help for the symbol at point." t)
 (register-definition-prefixes "helpful" '("helpful-"))
 
 ;;; End of scraped data

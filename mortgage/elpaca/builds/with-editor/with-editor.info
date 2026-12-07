@@ -40,7 +40,7 @@ library is made available as a separate package.  It also defines some
 additional functionality which makes it useful even for end-users, who
 don't use Magit or another package which uses it internally.
 
-This manual is for With-Editor version 3.5.4.
+This manual is for With-Editor version 3.6.0.
 
      Copyright (C) 2015-2026 Jonas Bernoulli
      <emacs.with-editor@jonas.bernoulli.dev>
@@ -232,16 +232,17 @@ for an alternative environment variable such as ‘$GIT_EDITOR’.
 
    The command ‘with-editor-export-editor’ exports ‘$EDITOR’ or another
 such environment variable in ‘shell-mode’, ‘eshell-mode’, ‘term-mode’,
-‘vterm-mode’ and ‘eat-mode’ buffers.  Use this Emacs command before
-executing a shell command which needs the editor set, or always arrange
-for the current Emacs instance to be used as editor by adding it to the
-appropriate mode hooks:
+‘vterm-mode’, ‘eat-mode’ and ‘ghostel-mode’ buffers.  Use this Emacs
+command before executing a shell command which needs the editor set, or
+always arrange for the current Emacs instance to be used as editor by
+adding it to the appropriate mode hooks:
 
-     (add-hook 'shell-mode-hook  #'with-editor-export-editor)
-     (add-hook 'eshell-mode-hook #'with-editor-export-editor)
-     (add-hook 'term-exec-hook   #'with-editor-export-editor)
-     (add-hook 'vterm-mode-hook  #'with-editor-export-editor)
-     (add-hook 'eat-exec-hook    #'with-editor-export-editor)
+     (add-hook 'shell-mode-hook        #'with-editor-export-editor)
+     (add-hook 'eshell-mode-hook       #'with-editor-export-editor)
+     (add-hook 'term-exec-hook         #'with-editor-export-editor)
+     (add-hook 'vterm-mode-hook        #'with-editor-export-editor)
+     (add-hook 'eat-exec-hook          #'with-editor-export-editor)
+     (add-hook 'ghostel-pre-spawn-hook #'with-editor-export-editor)
 
    Some variants of this function exist; these two forms are equivalent:
 
@@ -250,9 +251,10 @@ appropriate mode hooks:
      (add-hook 'shell-mode-hook #'with-editor-export-git-editor)
 
  -- Command: with-editor-export-editor
-     When invoked in a ‘shell-mode’, ‘eshell-mode’, ‘term-mode’ or
-     ‘vterm-mode’ buffer, this command teaches shell commands to use the
-     current Emacs instance as the editor, by exporting ‘$EDITOR’.
+     When invoked in a ‘shell-mode’, ‘eshell-mode’, ‘term-mode’,
+     ‘vterm-mode’, ‘eat-mode’ and ‘ghostel-mode’ buffer, this command
+     teaches shell commands to use the current Emacs instance as the
+     editor, by exporting ‘$EDITOR’.
 
  -- Command: with-editor-export-git-editor
      This command is like ‘with-editor-export-editor’ but exports
@@ -357,11 +359,11 @@ Appendix B Function and Command Index
 * with-editor-async-shell-command:       Using With-Editor commands.
                                                                (line 17)
 * with-editor-export-editor:             Using With-Editor commands.
-                                                               (line 60)
+                                                               (line 61)
 * with-editor-export-git-editor:         Using With-Editor commands.
-                                                               (line 65)
+                                                               (line 67)
 * with-editor-export-hg-editor:          Using With-Editor commands.
-                                                               (line 69)
+                                                               (line 71)
 * with-editor-locate-emacsclient:        Configuring With-Editor.
                                                                (line 41)
 * with-editor-set-process-filter:        Using With-Editor as a library.
@@ -393,12 +395,12 @@ Node: Top799
 Node: Using the With-Editor package2659
 Node: Configuring With-Editor3244
 Node: Using With-Editor commands7799
-Node: Using With-Editor as a library11183
-Node: Debugging13211
-Node: FAQ14080
-Node: I am unable to commit with Magit14259
-Node: Function and Command Index14435
-Node: Variable Index15927
+Node: Using With-Editor as a library11343
+Node: Debugging13371
+Node: FAQ14240
+Node: I am unable to commit with Magit14419
+Node: Function and Command Index14595
+Node: Variable Index16087
 
 End Tag Table
 

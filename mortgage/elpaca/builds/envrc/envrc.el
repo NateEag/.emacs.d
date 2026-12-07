@@ -1,4 +1,4 @@
-;;; envrc.el --- Support for `direnv' that operates buffer-locally  -*- lexical-binding: t; -*-
+;;; envrc.el --- Buffer-local `direnv' support with choice of sync/async  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2020-2026  Steve Purcell
 
@@ -6,7 +6,7 @@
 ;; Keywords: processes, tools
 ;; Homepage: https://github.com/purcell/envrc
 ;; Package-Requires: ((emacs "28.1") (inheritenv "0.1"))
-;; Package-Version: 0.14
+;; Package-Version: 0.16
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -62,7 +62,6 @@
 
 (require 'seq)
 (require 'json)
-(require 'subr-x)
 (require 'ansi-color)
 (require 'cl-lib)
 (require 'diff-mode) ; for its faces
@@ -196,6 +195,7 @@ it a prefix keybinding, e.g. (define-key envrc-mode-map (kbd \"C-c e\")
          ((minibufferp) nil)
          ((string-prefix-p " *eldoc" (buffer-name)) nil)
          ((derived-mode-p 'envrc--special-mode) nil)
+         ((derived-mode-p 'backtrace-mode) nil)
          ((file-remote-p default-directory)
           (and envrc-remote
                (seq-contains-p
@@ -211,7 +211,10 @@ it a prefix keybinding, e.g. (define-key envrc-mode-map (kbd \"C-c e\")
 (defface envrc-mode-line-error-face '((t :inherit error))
   "Face used in mode line to indicate that direnv failed.")
 
-(defface envrc-mode-line-none-face '((t :inherit warning))
+(defface envrc-mode-line-denied-face '((t :inherit warning))
+  "Face used in mode line to indicate that direnv refused to load the environment.")
+
+(defface envrc-mode-line-none-face '((t :inherit font-lock-comment-face))
   "Face used in mode line to indicate that direnv is not active.")
 
 (defface envrc-mode-line-running-face '((t))
@@ -221,7 +224,7 @@ it a prefix keybinding, e.g. (define-key envrc-mode-map (kbd \"C-c e\")
 
 (defvar-local envrc--status 'none
   "Symbol indicating state of the current buffer's direnv.
-One of \\='(none on error).")
+One of \\='(none on denied error).")
 
 (defvar-local envrc--running nil
   "Whether direnv is known to be running for the current buffer's environment.")
@@ -245,7 +248,7 @@ To avoid repeated filesystem traversals, this is cached in each buffer.")
               (pcase envrc--status
                 (`on 'envrc-mode-line-on-face)
                 (`error 'envrc-mode-line-error-face)
-                (`denied 'envrc-mode-line-error-face)
+                (`denied 'envrc-mode-line-denied-face)
                 (`none 'envrc-mode-line-none-face)))
         ;; Cache this detail to avoid overhead in redisplay, e.g. when scrolling,
         ;; and don't display it at all for remote files
@@ -510,7 +513,7 @@ coresponding buffers."
      (envrc--direnv-set-status 'denied))
     (0
      (let ((raw-json ""))
-       (kill-region (point-min) (point-max))
+       (delete-region (point-min) (point-max))
        ;; todo tramp? e.g. start-file-process
        (make-process
         :name "direnv"
@@ -606,16 +609,17 @@ If FORCE is non-nil, then direnv will be run unconditionally."
 
 (defun envrc--run-direnv (verb)
   "Run direnv command named by VERB, then refresh current env."
-  (envrc--with-required-current-env env-dir
-    (let* ((outbuf (get-buffer-create (format "*envrc-%s: %s*" verb env-dir)))
-           (default-directory env-dir)
-           (exit-code (process-file envrc-direnv-executable nil outbuf nil verb)))
-      (if (zerop exit-code)
-          (progn
-            (kill-buffer outbuf)
-            (envrc--get-current-env-or-run-direnv t))
-        (display-buffer outbuf)
-        (user-error "Error running direnv %s" verb)))))
+  (if-let* ((env-dir (envrc--find-env-dir)))
+      (let* ((outbuf (get-buffer-create (format "*envrc-%s: %s*" verb env-dir)))
+             (default-directory env-dir)
+             (exit-code (process-file envrc-direnv-executable nil outbuf nil verb)))
+        (if (zerop exit-code)
+            (progn
+              (kill-buffer outbuf)
+              (envrc--get-current-env-or-run-direnv t))
+          (display-buffer outbuf)
+          (user-error "Error running direnv %s" verb)))
+    (user-error "no current env dir")))
 
 
 ;;; Commands for end users

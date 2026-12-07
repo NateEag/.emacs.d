@@ -9,19 +9,19 @@
 
 ;;; Generated autoloads from elpaca.el
 
-(autoload 'elpaca-menu-item "elpaca" "\
-Return menu item matching ID in `elpaca-menu-functions'.
+(autoload 'elpaca-menu-item "elpaca"
+"Return menu item matching ID in `elpaca-menu-functions'.
 If ID is nil, prompt for item. If INTERACTIVE is non-nil, copy to `kill-ring'.
 When INTERACTIVE equals \\[universal-argument], copy as an order declaration.
 
 (fn &optional ID INTERACTIVE)" t)
-(autoload 'elpaca-update-menus "elpaca" "\
-Update all menus in MENUS or `elpaca-menu-functions'.
+(autoload 'elpaca-update-menus "elpaca"
+"Update all menus in MENUS or `elpaca-menu-functions'.
 When called interactively with \\[universal-argument] update all menus.
 
 (fn &rest MENUS)" t)
-(autoload 'elpaca-recipe "elpaca" "\
-Return recipe computed from ORDER.
+(autoload 'elpaca-recipe "elpaca"
+"Return recipe computed from ORDER.
 ORDER is any of the following values:
   - nil.  The order is prompted for.
   - an ID symbol, looked up in ITEMS or `elpaca-menu-functions' cache.
@@ -29,24 +29,24 @@ ORDER is any of the following values:
 When INTERACTIVE is non-nil, `yank' the recipe to the clipboard.
 
 (fn &optional ORDER INTERACTIVE)" t)
-(autoload 'elpaca-split-queue "elpaca" "\
-Split remaining elpacas into new queue with ARGS.
+(autoload 'elpaca-split-queue "elpaca"
+"Split remaining elpacas into new queue with ARGS.
 
 (fn &rest ARGS)")
-(autoload 'elpaca-queue "elpaca" "\
-Execute BODY in new queue.
+(autoload 'elpaca-queue "elpaca"
+"Execute BODY in new queue.
 
 (fn &rest BODY)" nil t)
-(defvar elpaca-no-symlink-mode nil "\
-Non-nil if Elpaca-No-Symlink mode is enabled.
+(defvar elpaca-no-symlink-mode nil
+"Non-nil if Elpaca-No-Symlink mode is enabled.
 See the `elpaca-no-symlink-mode' command
 for a description of this minor mode.
 Setting this variable directly does not take effect;
 either customize it (see the info node `Easy Customization')
 or call the function `elpaca-no-symlink-mode'.")
 (custom-autoload 'elpaca-no-symlink-mode "elpaca" nil)
-(autoload 'elpaca-no-symlink-mode "elpaca" "\
-Global minor mode which installs build files by copying.
+(autoload 'elpaca-no-symlink-mode "elpaca"
+"Global minor mode which installs build files by copying.
 
 This is a global minor mode.  If called interactively, toggle the
 `Elpaca-No-Symlink mode' mode.  If the prefix argument is positive,
@@ -63,8 +63,8 @@ The mode's hook is called both when the mode is enabled and when it is
 disabled.
 
 (fn &optional ARG)" t)
-(autoload 'elpaca-with-emacs "elpaca" "\
-Execute E's FORMS in an async Emacs subprocess with ARGS.
+(autoload 'elpaca-with-emacs "elpaca"
+"Execute E's FORMS in an async Emacs subprocess with ARGS.
 ARGS must be a plist including any of the following keywords value pairs:
 
 :name an expression evaluating to a string, used as the subprocess name.
@@ -72,94 +72,91 @@ ARGS must be a plist including any of the following keywords value pairs:
 :env a `let' VARLIST which is evaluated and injected in the subprocess.
 
 (fn E &optional ARGS &rest FORMS)" nil t)
-(function-put 'elpaca-with-emacs 'lisp-indent-function 1)
-(autoload 'elpaca-dependencies "elpaca" "\
-Return recursive list of dependencies queued E with ID.
+(autoload 'elpaca-dependencies "elpaca"
+"Return recursive list of dependencies queued E with ID.
 IGNORE may be a list of symbols which are not included in the resulting list.
 RECURSE is used to track recursive calls.
 When INTERACTIVE is non-nil, message the list of dependencies.
 
 (fn ID &optional IGNORE INTERACTIVE RECURSE)" t)
-(autoload 'elpaca-dependents "elpaca" "\
-Return recursive list of packages which depend on queued E with ID.
+(autoload 'elpaca-dependents "elpaca"
+"Return recursive list of packages which depend on queued E with ID.
 When MESSAGE is non-nil, message the list of dependents.
 
 (fn ID &optional MESSAGE)" t)
-(autoload 'elpaca-wait "elpaca" "\
-Block until currently queued orders are processed.
+(autoload 'elpaca-wait "elpaca"
+"Block until currently queued orders are processed.
 When quit with \\[keyboard-quit], running sub-processes are not stopped.")
-(autoload 'elpaca "elpaca" "\
-Queue ORDER for asynchronous installation/activation.
+(autoload 'elpaca "elpaca"
+"Queue ORDER for asynchronous installation/activation.
 Evaluate BODY forms synchronously once ORDER's queue is processed.
 See Info node `(elpaca) Basic Concepts'.
 
 (fn ORDER &rest BODY)" nil t)
-(function-put 'elpaca 'lisp-indent-function 1)
-(autoload 'elpaca-try "elpaca" "\
-Try ORDER.
+(autoload 'elpaca-try "elpaca"
+"Try ORDER.
 Install the source/build files on disk.
 Activate the corresponding package for the current session.
 ORDER's package is not activated during subsequent sessions, but still on disk.
 When INTERACTIVE is non-nil, immediately process ORDER, otherwise queue ORDER.
 
 (fn ORDER &optional INTERACTIVE)" t)
-(autoload 'elpaca-process-queues "elpaca" "\
-Process the incomplete queues.
+(autoload 'elpaca-process-queues "elpaca"
+"Process the incomplete queues.
 FILTER must be a unary function which accepts and returns a queue list.
 
 (fn &optional FILTER)")
-(autoload 'elpaca-delete "elpaca" "\
-Remove a package associated with ID from cache and disk.
+(autoload 'elpaca-delete "elpaca"
+"Remove a package associated with ID from cache and disk.
 If DEPS is non-nil (interactively with \\[universal-argument]) delete dependencies.
 If FORCE is non-nil (interactively with \\[universal-argument] \\[universal-argument])
 do not confirm before deleting package and DEPS.
 
 (fn ID &optional FORCE DEPS)" t)
-(autoload 'elpaca-rebuild "elpaca" "\
-Rebuild ID's associated package.
+(autoload 'elpaca-rebuild "elpaca"
+"Rebuild ID's associated package.
 When INTERACTIVE is non-nil, prompt for ID, immediately process.
 With a prefix argument, rebuild current file's package or prompt if none found.
 
 (fn ID &optional INTERACTIVE)" t)
-(autoload 'elpaca-fetch "elpaca" "\
-Download ID's associated package updates.
+(autoload 'elpaca-fetch "elpaca"
+"Download ID's associated package updates.
 This does not merge changes or rebuild the packages.
 If INTERACTIVE is non-nil immediately process, otherwise queue.
 
 (fn ID &optional INTERACTIVE)" t)
-(autoload 'elpaca-fetch-all "elpaca" "\
-Download queued elpaca remotes. If INTERACTIVE is non-nil, process queues.
+(autoload 'elpaca-fetch-all "elpaca"
+"Download queued elpaca remotes. If INTERACTIVE is non-nil, process queues.
 
 (fn &optional INTERACTIVE)" t)
-(autoload 'elpaca-merge "elpaca" "\
-Install package updates associated with ID.
+(autoload 'elpaca-merge "elpaca"
+"Install package updates associated with ID.
 If FETCH is non-nil, download package updates before merging.
 If INTERACTIVE is non-nil, the queued order is processed immediately.
 
 (fn ID &optional FETCH INTERACTIVE)" t)
-(autoload 'elpaca-pull "elpaca" "\
-Fetch, merge, and rebuild package associated with ID.
+(autoload 'elpaca-pull "elpaca"
+"Fetch, merge, and rebuild package associated with ID.
 If INTERACTIVE is non-nil, process queues.
 
 (fn ID &optional INTERACTIVE)" t)
-(autoload 'elpaca-merge-all "elpaca" "\
-Merge and rebuild queued packages.
+(autoload 'elpaca-merge-all "elpaca"
+"Merge and rebuild queued packages.
 If FETCH is non-nil fetch updates first.
 If INTERACTIVE is non-nil, process queues.
 
 (fn &optional FETCH INTERACTIVE)" t)
-(autoload 'elpaca-pull-all "elpaca" "\
-Update all queued packages. If INTERACTIVE is non-nil, process queue.
+(autoload 'elpaca-pull-all "elpaca"
+"Update all queued packages. If INTERACTIVE is non-nil, process queue.
 
 (fn &optional INTERACTIVE)" t)
-(autoload 'elpaca-with-dir "elpaca" "\
-Evaluate BODY with E's `default-directory' bound.
+(autoload 'elpaca-with-dir "elpaca"
+"Evaluate BODY with E's `default-directory' bound.
 TYPE is either `source` or `build`, for source or build directory.
 
 (fn E TYPE &rest BODY)" nil t)
-(function-put 'elpaca-with-dir 'lisp-indent-function 2)
-(autoload 'elpaca-defscript "elpaca" "\
-Define a scripting build step function and return its NAME.
+(autoload 'elpaca-defscript "elpaca"
+"Define a scripting build step function and return its NAME.
 The ARGS plist must contain one of the following values for the :type key:
 - `elisp`: run BODY in an Emacs subprocess.
    ARGS are passed to `elpaca-with-emacs', which see.
@@ -167,22 +164,21 @@ The ARGS plist must contain one of the following values for the :type key:
 In addition, the ARGS `:dir` may specify the package `build` or `source` dir.
 
 (fn NAME ARGS &rest BODY)" nil t)
-(function-put 'elpaca-defscript 'lisp-indent-function 'defun)
-(autoload 'elpaca-write-lock-file "elpaca" "\
-Write lock file to PATH for current state of queued ELPACAS.
+(autoload 'elpaca-write-lock-file "elpaca"
+"Write lock file to PATH for current state of queued ELPACAS.
 
 (fn PATH &optional ELPACAS)" t)
-(autoload 'elpaca-visit "elpaca" "\
-Open local source directory for E with ID.
+(autoload 'elpaca-visit "elpaca"
+"Open local source directory for E with ID.
 When BUILD is non-nil visit build directory.
 
 (fn &optional ID BUILD)" t)
-(autoload 'elpaca-browse "elpaca" "\
-Browse menu item with ID's :url.
+(autoload 'elpaca-browse "elpaca"
+"Browse menu item with ID's :url.
 
 (fn ID)" t)
-(autoload 'elpaca-version "elpaca" "\
-Return Elpaca version information string.
+(autoload 'elpaca-version "elpaca"
+"Return Elpaca version information string.
 OUTPUT may be any of the following:
   - nil Return raw alist of form ((category . info) ...)
   - `string' Return formatted string.
@@ -199,8 +195,8 @@ OUTPUT may be any of the following:
 
 ;;; Generated autoloads from elpaca-info.el
 
-(autoload 'elpaca-info "elpaca-info" "\
-Return package info for ID from MENU.
+(autoload 'elpaca-info "elpaca-info"
+"Return package info for ID from MENU.
 If INTERACTIVE is non-nil, display info in a dedicated buffer.
 
 (fn ID &optional MENU INTERACTIVE)" t)
@@ -209,20 +205,20 @@ If INTERACTIVE is non-nil, display info in a dedicated buffer.
 
 ;;; Generated autoloads from elpaca-log.el
 
-(autoload 'elpaca-log "elpaca-log" "\
-When INTERACTIVE is non-nil, Display `elpaca-log-buffer' filtered by QUERY.
+(autoload 'elpaca-log "elpaca-log"
+"When INTERACTIVE is non-nil, Display `elpaca-log-buffer' filtered by QUERY.
 Otherwise return log buffer string.
 
 (fn &optional QUERY INTERACTIVE)" t)
-(autoload 'elpaca-log-updates "elpaca-log" "\
-Log each available update without fetching." t)
+(autoload 'elpaca-log-updates "elpaca-log"
+"Log each available update without fetching." t)
 (register-definition-prefixes "elpaca-log" '("elpaca-log-"))
 
 
 ;;; Generated autoloads from elpaca-manager.el
 
-(autoload 'elpaca-manager "elpaca-manager" "\
-Display Elpaca's package management UI.
+(autoload 'elpaca-manager "elpaca-manager"
+"Display Elpaca's package management UI.
 If RECACHE is non-nil, recompute menu items from `elpaca-menu-functions'.
 
 (fn &optional RECACHE)" t)
@@ -231,12 +227,12 @@ If RECACHE is non-nil, recompute menu items from `elpaca-menu-functions'.
 
 ;;; Generated autoloads from elpaca-menu-elpa.el
 
-(autoload 'elpaca-menu-gnu-elpa "elpaca-menu-elpa" "\
-Fulfill GNU ELPA menu `index` or `update` ITEM REQUEST.
+(autoload 'elpaca-menu-gnu-elpa "elpaca-menu-elpa"
+"Fulfill GNU ELPA menu `index` or `update` ITEM REQUEST.
 
 (fn REQUEST &optional ITEM)")
-(autoload 'elpaca-menu-nongnu-elpa "elpaca-menu-elpa" "\
-Fulfill menu NonGNU ELPA `index` or `update` ITEM REQUEST.
+(autoload 'elpaca-menu-nongnu-elpa "elpaca-menu-elpa"
+"Fulfill menu NonGNU ELPA `index` or `update` ITEM REQUEST.
 
 (fn REQUEST &optional ITEM)")
 (register-definition-prefixes "elpaca-menu-elpa" '("elpaca-menu-"))
@@ -244,8 +240,8 @@ Fulfill menu NonGNU ELPA `index` or `update` ITEM REQUEST.
 
 ;;; Generated autoloads from elpaca-menu-melpa.el
 
-(autoload 'elpaca-menu-melpa "elpaca-menu-melpa" "\
-Delegate ITEM REQUEST.
+(autoload 'elpaca-menu-melpa "elpaca-menu-melpa"
+"Delegate ITEM REQUEST.
 If REQUEST is `index`, return a recipe candidate alist.
 If REQUEST is `update`, update the MELPA recipe cache.
 
@@ -255,12 +251,12 @@ If REQUEST is `update`, update the MELPA recipe cache.
 
 ;;; Generated autoloads from elpaca-menu-org.el
 
-(autoload 'elpaca-menu-org--build "elpaca-menu-org" "\
-Generate E's `org-version.el`.
+(autoload 'elpaca-menu-org--build "elpaca-menu-org"
+"Generate E's `org-version.el`.
 
 (fn E)")
-(autoload 'elpaca-menu-org "elpaca-menu-org" "\
-Return menu ITEM REQUEST.
+(autoload 'elpaca-menu-org "elpaca-menu-org"
+"Return menu ITEM REQUEST.
 
 (fn REQUEST &optional ITEM)")
 (register-definition-prefixes "elpaca-menu-org" '("elpaca-menu-org-"))
@@ -278,11 +274,12 @@ Return menu ITEM REQUEST.
 
 ;;; Generated autoloads from elpaca-test.el
 
-(autoload 'elpaca-test-timeout "elpaca-test" "\
-Cancel pending orders.")
-(autoload 'elpaca-test "elpaca-test" "\
-Test Elpaca in a clean environment.
+(autoload 'elpaca-test-timeout "elpaca-test"
+"Cancel pending orders.")
+(autoload 'elpaca-test "elpaca-test"
+"Create a minimal, shareable environment to reproduce an Elpaca issue.
 BODY is a plist which allows multiple values for certain keys.
+:before runs in this Emacs; :init and :early-init run inside the spawned Emacs.
 The following keys are recognized:
   :name description of the test
 
@@ -295,12 +292,15 @@ The following keys are recognized:
   :depth number of Elpaca repository commits to clone
 
   :dir `user-emacs-directory' name.
-    Expanded in temporary filedirectory if it is a relative path or nil.
+    Expanded in a temporary file directory if it is a relative path or nil.
     Otherwise, the absolute file path is used.
 
   :init `user', (:file \"path/to/init.el\") or forms...
     Content of the init.el file.
-    `user' is shorthand for `user-emacs-diretory'/init.el.
+    `user' is shorthand for `user-emacs-directory'/init.el.
+
+  :before Forms run in this Emacs (before the test) to stage files into the test
+    dir for :init to use (e.g. `elpaca-test-package-stub').
 
   :early-init Content of the init.el file. Accepts same args as :init.
 
@@ -315,8 +315,7 @@ The following keys are recognized:
   :buffer STRING. Name of the process buffer. Ignored when :interactive.
 
 (fn &rest BODY)" nil t)
-(function-put 'elpaca-test 'lisp-indent-function 0)
-(register-definition-prefixes "elpaca-test" '("elpaca-"))
+(register-definition-prefixes "elpaca-test" '("elpaca-test-"))
 
 
 ;;; Generated autoloads from elpaca-ui.el

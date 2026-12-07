@@ -9,33 +9,33 @@
 
 ;;; Generated autoloads from compile-angel.el
 
-(autoload 'compile-angel-clear-cache "compile-angel" "\
-Clear all `compile-angel' caches.
+(autoload 'compile-angel-clear-cache "compile-angel"
+"Clear all `compile-angel' caches.
 Call this function if you perform complex filesystem operations, such as moving
 entire directory trees or updating symlinks, to ensure that cached file paths do
 not become stale." t)
-(autoload 'compile-angel-exclude-file "compile-angel" "\
-Add a specific FILE to `compile-angel-excluded-path-regexps'.
+(autoload 'compile-angel-exclude-file "compile-angel"
+"Add a specific FILE to `compile-angel-excluded-path-regexps'.
 FILE is the file path to exclude from compilation.
 
 (fn FILE)")
-(autoload 'compile-angel-exclude-directory "compile-angel" "\
-Add a specific DIRECTORY to `compile-angel-excluded-path-regexps'.
+(autoload 'compile-angel-exclude-directory "compile-angel"
+"Add a specific DIRECTORY to `compile-angel-excluded-path-regexps'.
 DIRECTORY is the directory path to exclude from compilation.
 
 (fn DIRECTORY)")
-(autoload 'compile-angel-report "compile-angel" "\
-Create a buffer listing all Elisp files that are not native compiled." t)
-(defvar compile-angel-on-load-mode nil "\
-Non-nil if Compile-Angel-On-Load mode is enabled.
+(autoload 'compile-angel-report "compile-angel"
+"Create a buffer listing all Elisp files that are not native compiled." t)
+(defvar compile-angel-on-load-mode nil
+"Non-nil if Compile-Angel-On-Load mode is enabled.
 See the `compile-angel-on-load-mode' command
 for a description of this minor mode.
 Setting this variable directly does not take effect;
 either customize it (see the info node `Easy Customization')
 or call the function `compile-angel-on-load-mode'.")
 (custom-autoload 'compile-angel-on-load-mode "compile-angel" nil)
-(autoload 'compile-angel-on-load-mode "compile-angel" "\
-Compile .el files before they are loaded.
+(autoload 'compile-angel-on-load-mode "compile-angel"
+"Compile .el files before they are loaded.
 
 This is a global minor mode.  If called interactively, toggle the
 `Compile-Angel-On-Load mode' mode.  If the prefix argument is positive,
@@ -52,16 +52,16 @@ The mode's hook is called both when the mode is enabled and when it is
 disabled.
 
 (fn &optional ARG)" t)
-(defvar compile-angel-on-save-mode nil "\
-Non-nil if Compile-Angel-On-Save mode is enabled.
+(defvar compile-angel-on-save-mode nil
+"Non-nil if Compile-Angel-On-Save mode is enabled.
 See the `compile-angel-on-save-mode' command
 for a description of this minor mode.
 Setting this variable directly does not take effect;
 either customize it (see the info node `Easy Customization')
 or call the function `compile-angel-on-save-mode'.")
 (custom-autoload 'compile-angel-on-save-mode "compile-angel" nil)
-(autoload 'compile-angel-on-save-mode "compile-angel" "\
-Compile .el files when saved.
+(autoload 'compile-angel-on-save-mode "compile-angel"
+"Compile .el files when saved.
 
 This is a global minor mode.  If called interactively, toggle the
 `Compile-Angel-On-Save mode' mode.  If the prefix argument is positive,
@@ -78,8 +78,8 @@ The mode's hook is called both when the mode is enabled and when it is
 disabled.
 
 (fn &optional ARG)" t)
-(autoload 'compile-angel-on-save-local-mode "compile-angel" "\
-Compiles .el files when saved.
+(autoload 'compile-angel-on-save-local-mode "compile-angel"
+"Compiles .el files when saved.
 
 This is a minor mode.  If called interactively, toggle the
 `Compile-Angel-On-Save-Local mode' mode.  If the prefix argument is

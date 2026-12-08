@@ -15,7 +15,6 @@
 
 (require 'elpaca-init)
 (require 'package-conf)
-(require 'prefs)
 
 (setq nateeag-elapsed-start-time nil)
 

@@ -389,8 +389,14 @@ With this alias I hope to not need to remember it."))
                                    lisp-interaction-mode
                                    css-mode
                                    scss-mode)))
-         (smart-dash-mode))))
-  )
+         (smart-dash-mode))
+
+     ;; Wrap lines automatically while writing comments.
+     ;;
+     ;; TODO: Get aggressive-fill-paragraph fixed up and running in
+     ;; here. Once you've experienced automatically-reflowing comments,
+     ;; it's hard to go back.
+     (auto-fill-mode 1))))
 
 ;; Code formatters make life a lot simpler, both when writing code and during review.
 ;;

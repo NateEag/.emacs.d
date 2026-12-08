@@ -330,7 +330,6 @@
   :init
   (yas-minor-mode)
   :config
-
   ;; Set up all snippet dirs to lazy-load.
   (yas-reload-all)
 

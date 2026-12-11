@@ -62,7 +62,25 @@
   ("p" project-switch-project "Change project")
   ("b" consult-project-extra-find "Change buffer / open file")
   ("s" consult-ripgrep "Search in project")
-  ("a" ast-grep-project "Seach in project - ast-grep"))
+  ("a" ast-grep-project "Seach in project - ast-grep")
+  ("y" (nateeag/hydras/project-yank/body) "Copy project info"))
+
+;; TODO: Move this to a utils file, or find an existing package with it.
+(defun nateeag/project-buffer-file-name ()
+  (let* ((abs-file-path (buffer-file-name))
+	 (project-root (expand-file-name (project-root (project-current))))
+	 (prefix-length (length project-root))
+	 (rel-file-path (substring abs-file-path prefix-length (length
+								abs-file-path))))
+    rel-file-path))
+
+(defun nateeag/yank-project-buffer-file-name ()
+  (interactive)
+  (kill-new (nateeag/project-buffer-file-name)))
+
+(defhydra nateeag/hydras/project-yank (:exit t)
+  "Copy project info"
+  ("f" nateeag/yank-project-buffer-file-name "Project-rel path to buffer"))
 
 (defhydra nateeag/hydras/vcs (:exit t)
   "Version control shortcuts"

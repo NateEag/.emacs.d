@@ -342,7 +342,7 @@ new file for the first time."
   :ensure t
   :diminish
   :init
-  (yas-minor-mode)
+  (yas-minor-mode 1)
   :config
   ;; Set up all snippet dirs to lazy-load.
   (yas-reload-all)
@@ -362,7 +362,7 @@ With this alias I hope to not need to remember it."))
   :ensure t
   :after cape
   :config
-  (add-to-list 'completion-at-point-functions #'yasnippet-capf))
+  (add-hook 'completion-at-point-functions #'yasnippet-capf))
 
 (use-package nateeag-eglot-exts
   :after cape yasnippet-capf eglot

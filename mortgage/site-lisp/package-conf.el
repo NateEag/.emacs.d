@@ -467,6 +467,13 @@ With this alias I hope to not need to remember it."))
   :init
   (defalias 'ne/dictionary-lookup 'quick-sdcv-search-input))
 
+(use-package synosaurus
+  :ensure t
+  :commands nateeag/synonym-lookup
+  :init
+  (synosaurus-mode 1)
+  (defalias 'nateeag/synonym-lookup 'synosaurus-lookup))
+
 (use-package solarized-theme
   :ensure t
   :config

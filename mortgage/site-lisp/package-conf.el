@@ -67,7 +67,21 @@
   ;; Perhaps someday I'll work on a project that actually uses tabs,
   ;; but the day has yet to come.
   (set-default 'indent-tabs-mode nil)
-  )
+
+  (defun nateeag/maybe-reset-major-mode ()
+    "Reset the buffer's major-mode if a different mode seems like a better fit.
+
+Mostly useful as a before-save-hook, to guess mode when saving a
+new file for the first time."
+
+    (when (and
+           ;; The buffer's visited file does not exist.
+           (eq (file-exists-p (buffer-file-name)) nil)
+           (eq major-mode 'fundamental-mode))
+      (normal-mode)))
+
+  :hook ((before-save . nateeag/maybe-reset-major-mode)
+         (after-save . executable-make-buffer-file-executable-if-script-p)))
 
 ;; I'm not confident compile-angel is actually better than auto-compile.
 ;;

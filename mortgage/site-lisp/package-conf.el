@@ -501,6 +501,33 @@ With this alias I hope to not need to remember it."))
   :config
   (add-to-list 'eglot-server-programs '((nix-mode) "nil")))
 
+;; I write a lot of shell scripts.
+;;
+;; I have a few tweaks to make it more comfortable.
+(use-package sh-script
+  :mode (("\\.envrc\\'" . sh-mode)
+         ("\\.env" . sh-mode)
+         ;; I sometimes write bashrc.local files that define a specific
+         ;; interactive configuration for a given machine or project. If
+         ;; there's a better name for these files I'd love to know.
+         ("bashrc\\.local" . sh-mode)
+         ;; Ditto with etc/bashrc (most common as /etc/bashrc)
+         ("etc/bashrc" . sh-mode)
+         ;; Bash completions are often named for the command that they modify
+         ;; without any filename extension, sometimes with no hint that they're
+         ;; a bash file other than living inside a completions/ directory.
+         ;;
+         ;; Hence this rule, so that when I edit such files they work
+         ;; appropriately.
+         ("/completions/" . sh-mode))
+  :config (defun ne/sh-mode-maybe-insert-equals ()
+            (interactive)
+            (if (looking-back "^[[:space:]]*" nil)
+                (progn (self-insert-command 1)
+                       (backward-char))
+              (self-insert-command 1)))
+  :bind (:map sh-mode-map ("=" . 'ne/sh-mode-maybe-insert-equals)))
+
 ;; Included with Emacs 31.1, but not enabled by default.
 (use-package markdown-ts-mode
   :ensure nil

@@ -7,8 +7,6 @@
 ;;; Commentary:
 
 ;; A naive copy/paste/tweak of the standard elpaca init.el file:
-;;
-;;
 
 ;;; Code:
 

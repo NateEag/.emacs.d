@@ -463,7 +463,8 @@ With this alias I hope to not need to remember it."))
 
 (use-package quick-sdcv
   :ensure t
-  :config
+  :commands ne/dictionary-lookup
+  :init
   (defalias 'ne/dictionary-lookup 'quick-sdcv-search-input))
 
 (use-package solarized-theme

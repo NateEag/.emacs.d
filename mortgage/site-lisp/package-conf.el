@@ -77,10 +77,6 @@
   :demand t
   :diminish compile-angel-on-load-mode compile-angel-on-save-local-mode compile-angel-on-save-mode
   :config
-  ;; Set `compile-angel-verbose' to nil to disable compile-angel messages.
-  ;; (When set to nil, compile-angel won't show which file is being compiled.)
-  (setq compile-angel-verbose t)
-
   ;; The following directive prevents compile-angel from compiling your init
   ;; files. If you choose to remove this push to `compile-angel-excluded-path-suffixes'
   ;; and compile your pre/post-init files, ensure you understand the
@@ -96,6 +92,10 @@
   ;; TODO: Figure out why and optimize this a bit.
   (push "/elpaca-init.el" compile-angel-excluded-path-suffixes)
   (push "/package-conf.el" compile-angel-excluded-path-suffixes)
+
+  ;; Set `compile-angel-verbose' to nil to disable compile-angel messages.
+  ;; (When set to nil, compile-angel won't show which file is being compiled.)
+  (setq compile-angel-verbose nil)
 
   ;; Uncomment the line below to compile automatically when an Elisp file is saved
   (add-hook 'emacs-lisp-mode-hook #'compile-angel-on-save-local-mode)

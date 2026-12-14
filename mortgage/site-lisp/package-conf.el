@@ -68,6 +68,10 @@
   ;; but the day has yet to come.
   (set-default 'indent-tabs-mode nil)
 
+  ;; Tree-sitter modes usually have better syntax highlighting, so
+  ;; let's use at least the built-in ones by default.
+  (setopt treesit-enabled-modes t)
+
   (defun nateeag/maybe-reset-major-mode ()
     "Reset the buffer's major-mode if a different mode seems like a better fit.
 

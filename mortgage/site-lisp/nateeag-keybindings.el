@@ -6,9 +6,7 @@
 
 ;;; Commentary:
 
-;; A very rough cut at using hydra to manage keybindings.
-;;
-;; It shows how to nest hydras, and that's all I'm looking for at the moment.
+;; A self-documenting collection of personal keybindings, by way of hydra.el.
 
 ;;; Code:
 
